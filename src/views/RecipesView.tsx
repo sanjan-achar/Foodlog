@@ -30,8 +30,8 @@ export const RecipesView: React.FC<RecipesViewProps> = ({ onLogRecipe }) => {
           <h1 className="text-lg font-bold text-slate-900 dark:text-white leading-tight">
             High-Protein Indian Recipes
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            16 curated lacto-veg &amp; egg meals · tap any card for steps
+          <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+            {RECIPES.length} curated lacto-veg &amp; egg meals · tap any card for steps
           </p>
         </div>
         {/* Diet Filter Chips */}
@@ -58,7 +58,7 @@ export const RecipesView: React.FC<RecipesViewProps> = ({ onLogRecipe }) => {
       </div>
 
       {/* Meal Slot Filter Pills */}
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+      <div className="flex items-center md:flex-wrap gap-2 overflow-x-auto md:overflow-visible no-scrollbar pb-0.5">
         {(['All', ...MEAL_SLOTS] as const).map((slot) => (
           <button
             key={slot}
@@ -75,7 +75,7 @@ export const RecipesView: React.FC<RecipesViewProps> = ({ onLogRecipe }) => {
       </div>
 
       {/* Recipe Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 xl:grid-cols-2 gap-3.5">
         {filtered.map((recipe) => (
           <div
             key={recipe.id}
@@ -104,7 +104,7 @@ export const RecipesView: React.FC<RecipesViewProps> = ({ onLogRecipe }) => {
                 </p>
               </div>
 
-              <div className="flex items-center justify-between gap-2 pt-2 border-t border-daylight-border/70 dark:border-midnight-border/70">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-daylight-border/70 dark:border-midnight-border/70">
                 <div className="flex items-center gap-2 text-[11px] font-semibold tabular-nums">
                   <span className="text-slate-900 dark:text-white">{recipe.kcal} kcal</span>
                   <span className="text-emeraldAccent">{recipe.protein}p</span>

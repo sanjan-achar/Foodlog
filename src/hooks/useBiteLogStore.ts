@@ -15,8 +15,6 @@ import {
 } from '../types';
 import { formatTimeNow, makeId, todayISO } from '../utils/dateUtils';
 import {
-  createSeedDayLogs,
-  createSeedWeightLogs,
   DEFAULT_PRESETS,
   DEFAULT_PROFILE,
   DEFAULT_TARGETS,
@@ -35,6 +33,7 @@ const KEYS = {
   profile: 'bitelog_profile',
   theme: 'bitelog_theme_v2',
   initialized: 'bitelog_initialized_v1',
+  seedCleaned: 'bitelog_seed_cleaned_v1',
 };
 
 const storageAdapter = {
@@ -134,17 +133,52 @@ export function sumReceiptMacros(entry: ChatReceiptEntry): MacroValues {
 function initializeStorageIfNeeded(): Record<string, DayLog> {
   const alreadyInit = localStorage.getItem(KEYS.initialized);
   if (!alreadyInit) {
-    const seedDays = createSeedDayLogs();
-    Object.values(seedDays).forEach((d) => storageAdapter.saveDay(d));
     storageAdapter.set(KEYS.presets, DEFAULT_PRESETS);
     storageAdapter.set(KEYS.targets, DEFAULT_TARGETS);
-    storageAdapter.set(KEYS.weightLogs, createSeedWeightLogs());
+    storageAdapter.set(KEYS.weightLogs, []);
     storageAdapter.set(KEYS.profile, DEFAULT_PROFILE);
     storageAdapter.set(KEYS.theme, 'light');
     localStorage.setItem(KEYS.initialized, '1');
-    return seedDays;
+    localStorage.setItem(KEYS.seedCleaned, '1');
+    return {};
   }
-  return storageAdapter.loadAllDays();
+
+  const loaded = storageAdapter.loadAllDays();
+
+  // One-time non-destructive cleanup of legacy seed-* history entries for existing users
+  if (!localStorage.getItem(KEYS.seedCleaned)) {
+    const cleaned: Record<string, DayLog> = {};
+    for (const [date, day] of Object.entries(loaded)) {
+      const hadSeed = day.entries.some((e) => e.id.startsWith('seed-'));
+      const realEntries = day.entries.filter((e) => !e.id.startsWith('seed-'));
+      if (realEntries.length > 0) {
+        const nextDay: DayLog = { ...day, entries: realEntries };
+        cleaned[date] = nextDay;
+        storageAdapter.saveDay(nextDay);
+      } else if (hadSeed) {
+        try {
+          localStorage.removeItem(`${KEYS.dayPrefix}${date}`);
+        } catch {
+          // ignore
+        }
+      } else {
+        cleaned[date] = day;
+      }
+    }
+    // Also clear legacy seeded weight logs if they exactly match the old 4-point sample
+    const weights = storageAdapter.get<WeightEntry[]>(KEYS.weightLogs, []);
+    if (
+      weights.length === 4 &&
+      weights[0].weightKg === 106.8 &&
+      weights[3].weightKg === 106.0
+    ) {
+      storageAdapter.set(KEYS.weightLogs, []);
+    }
+    localStorage.setItem(KEYS.seedCleaned, '1');
+    return cleaned;
+  }
+
+  return loaded;
 }
 
 export function useBiteLogStore() {
@@ -160,7 +194,7 @@ export function useBiteLogStore() {
     storageAdapter.get<MacroTargets>(KEYS.targets, DEFAULT_TARGETS)
   );
   const [weightLogs, setWeightLogs] = useState<WeightEntry[]>(() =>
-    storageAdapter.get<WeightEntry[]>(KEYS.weightLogs, createSeedWeightLogs())
+    storageAdapter.get<WeightEntry[]>(KEYS.weightLogs, [])
   );
   const [profile, setProfile] = useState<UserProfile>(() =>
     storageAdapter.get<UserProfile>(KEYS.profile, DEFAULT_PROFILE)
