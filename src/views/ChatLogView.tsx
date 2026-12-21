@@ -55,15 +55,19 @@ export const ChatLogView: React.FC<ChatLogViewProps> = ({
   const [input, setInput] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const prevCountRef = useRef<number>(entries.length);
 
   const autocomplete = useMemo(
     () => getAutocompleteContext(input, allFoods),
     [input, allFoods]
   );
 
-  // Scroll smoothly to newest receipt when entries change
+  // Only auto-scroll when a NEW meal receipt is appended (never yank scroll on mount/tab switch/delete)
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    if (entries.length > prevCountRef.current) {
+      bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    }
+    prevCountRef.current = entries.length;
   }, [entries.length]);
 
   const handleSubmit = (e?: React.FormEvent) => {
@@ -94,7 +98,7 @@ export const ChatLogView: React.FC<ChatLogViewProps> = ({
         bottom:
           isComposerFocused || keyboardOffset > 0
             ? `${keyboardOffset}px`
-            : 'calc(64px + env(safe-area-inset-bottom, 0px))',
+            : 'calc(65px + env(safe-area-inset-bottom, 0px))',
         zIndex: 35,
       }
     : undefined;
@@ -263,7 +267,7 @@ export const ChatLogView: React.FC<ChatLogViewProps> = ({
             type="submit"
             disabled={!input.trim()}
             aria-label="Log meal"
-            className="w-11 h-11 rounded-2xl brand-gradient text-white flex items-center justify-center shrink-0 shadow-glow disabled:opacity-45 disabled:shadow-none active:scale-95 transition-all"
+            className="w-11 h-11 rounded-2xl brand-gradient text-brand-ink flex items-center justify-center shrink-0 shadow-glow disabled:opacity-45 disabled:shadow-none active:scale-95 transition-all"
           >
             <Send className="w-[18px] h-[18px]" />
           </button>

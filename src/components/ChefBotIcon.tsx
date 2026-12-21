@@ -28,7 +28,7 @@ export const ChefBotIcon: React.FC<{ size?: number; className?: string }> = ({
     <circle cx="104" cy="120" r="7" fill="#28C76F" />
     <path
       d="M78 134c6 5 18 5 24 0"
-      stroke="#FFFFFF"
+      stroke="#F6F9FC"
       strokeWidth="4.5"
       strokeLinecap="round"
       fill="none"

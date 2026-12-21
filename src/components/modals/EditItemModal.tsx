@@ -163,7 +163,7 @@ export const EditItemModal: React.FC<EditItemModalProps> = ({ open, item, onClos
 
           <button
             type="submit"
-            className="w-full py-3 rounded-xl brand-gradient text-white font-semibold text-sm shadow-glow active:scale-[0.98] transition-transform"
+            className="w-full py-3 rounded-xl brand-gradient text-brand-ink font-semibold text-sm shadow-glow active:scale-[0.98] transition-transform"
           >
             Save Changes
           </button>

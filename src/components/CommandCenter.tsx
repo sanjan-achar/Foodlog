@@ -6,11 +6,22 @@ import {
   Scale,
   Target,
   Upload,
+  User,
   Zap,
 } from 'lucide-react';
-import { DayLog, HabitState, MacroTargets, MacroValues, UserProfile, WeightEntry } from '../types';
+import {
+  AuthUser,
+  DayLog,
+  HabitState,
+  MacroTargets,
+  MacroValues,
+  SyncStatus,
+  UserProfile,
+  WeightEntry,
+} from '../types';
 import { CalorieRing } from './CalorieRing';
 import { AdherenceChart } from './AdherenceChart';
+import { SyncBadge } from './SyncBadge';
 
 interface CommandCenterProps {
   selectedDate: string;
@@ -25,6 +36,9 @@ interface CommandCenterProps {
   onAddWater: (deltaMl: number) => void;
   onLogWeight: (kg: number) => void;
   onOpenTargets: () => void;
+  onOpenAuth: () => void;
+  user: AuthUser | null;
+  syncStatus: SyncStatus;
   onExportJSON: () => void;
   onImportJSON: (text: string) => void;
 }
@@ -72,6 +86,9 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
   onAddWater,
   onLogWeight,
   onOpenTargets,
+  onOpenAuth,
+  user,
+  syncStatus,
   onExportJSON,
   onImportJSON,
 }) => {
@@ -262,7 +279,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
           />
           <button
             type="submit"
-            className="h-9 px-3.5 rounded-xl bg-brand/15 text-brand hover:bg-brand hover:text-white text-xs font-semibold transition-colors"
+            className="h-9 px-3.5 rounded-xl bg-brand/15 text-brand hover:bg-brand hover:text-brand-ink text-xs font-semibold transition-colors"
           >
             Log kg
           </button>
@@ -278,6 +295,24 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
           targets={targets}
           onSelectDate={onSelectDate}
         />
+      </div>
+
+      {/* Cloud Sync & Account Card */}
+      <div className="p-3.5 rounded-2xl bg-white dark:bg-midnight-card border border-daylight-border dark:border-midnight-border flex items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-9 h-9 rounded-xl brand-gradient flex items-center justify-center shrink-0">
+            <User className="w-4 h-4" />
+          </div>
+          <div className="min-w-0">
+            <div className="text-xs font-bold text-[#393838] dark:text-[#F6F9FC] truncate">
+              {user ? user.name : 'Local-Only Mode'}
+            </div>
+            <div className="text-[10.5px] text-slate-500 dark:text-slate-400 truncate">
+              {user ? user.email : 'Sign in to sync across devices'}
+            </div>
+          </div>
+        </div>
+        <SyncBadge status={syncStatus} onClick={onOpenAuth} />
       </div>
 
       {/* JSON Backup Controls */}

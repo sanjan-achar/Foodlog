@@ -7,11 +7,13 @@ import {
   Moon,
   Sun,
   Target,
+  User,
   Zap,
 } from 'lucide-react';
-import { HabitState, MacroTargets, MacroValues } from '../types';
+import { AuthUser, HabitState, MacroTargets, MacroValues, SyncStatus } from '../types';
 import { formatFriendlyDate, shiftISODate } from '../utils/dateUtils';
 import { CalorieRing } from './CalorieRing';
+import { SyncBadge } from './SyncBadge';
 
 interface MobileHudProps {
   selectedDate: string;
@@ -22,6 +24,9 @@ interface MobileHudProps {
   theme: 'dark' | 'light';
   onToggleTheme: () => void;
   onOpenTargets: () => void;
+  onOpenAuth: () => void;
+  user: AuthUser | null;
+  syncStatus: SyncStatus;
   onToggleCreatine: () => void;
   onAddWater: (deltaMl: number) => void;
 }
@@ -35,6 +40,9 @@ export const MobileHud: React.FC<MobileHudProps> = ({
   theme,
   onToggleTheme,
   onOpenTargets,
+  onOpenAuth,
+  user,
+  syncStatus,
   onToggleCreatine,
   onAddWater,
 }) => {
@@ -49,7 +57,7 @@ export const MobileHud: React.FC<MobileHudProps> = ({
   ];
 
   return (
-    <header className="sticky top-0 z-30 frosted-surface border-b border-daylight-border dark:border-midnight-border safe-pt">
+    <header className="frosted-surface border-b border-daylight-border dark:border-midnight-border safe-pt">
       <div className="px-3.5 pt-2.5 pb-2.5 space-y-2.5">
         {/* Top bar: Date switcher + Targets & Theme buttons */}
         <div className="flex items-center justify-between gap-2">
@@ -74,18 +82,29 @@ export const MobileHud: React.FC<MobileHudProps> = ({
           </div>
 
           <div className="flex items-center gap-1.5">
+            <SyncBadge status={syncStatus} onClick={onOpenAuth} compact />
+            <button
+              onClick={onOpenAuth}
+              aria-label={user ? `Account: ${user.name}` : 'Sign in or create account'}
+              className={`w-8 h-8 rounded-full border flex items-center justify-center active:scale-95 transition-transform ${
+                user
+                  ? 'bg-brand text-brand-ink border-brand'
+                  : 'bg-white/80 dark:bg-midnight-card border-daylight-border dark:border-midnight-border text-[#393838] dark:text-[#F6F9FC]'
+              }`}
+            >
+              <User className="w-3.5 h-3.5" />
+            </button>
             <button
               onClick={onOpenTargets}
               aria-label="Edit targets and BMR calculator"
-              className="h-8 px-2.5 rounded-full bg-brand/15 text-brand text-[11px] font-semibold inline-flex items-center gap-1 active:scale-95 transition-transform"
+              className="w-8 h-8 rounded-full bg-brand/15 text-brand inline-flex items-center justify-center active:scale-95 transition-transform"
             >
               <Target className="w-3.5 h-3.5" />
-              <span>Targets</span>
             </button>
             <button
               onClick={onToggleTheme}
               aria-label="Toggle light or dark mode"
-              className="w-8 h-8 rounded-full bg-white/80 dark:bg-midnight-card border border-daylight-border dark:border-midnight-border flex items-center justify-center text-slate-600 dark:text-slate-300 active:scale-95 transition-transform"
+              className="w-8 h-8 rounded-full bg-white/80 dark:bg-midnight-card border border-daylight-border dark:border-midnight-border flex items-center justify-center text-[#393838] dark:text-[#F6F9FC] active:scale-95 transition-transform"
             >
               {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>

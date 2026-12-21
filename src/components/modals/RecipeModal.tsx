@@ -137,7 +137,7 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({ recipe, onClose, onLog
               onLog(recipe);
               onClose();
             }}
-            className="w-full py-3 rounded-xl brand-gradient text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-glow active:scale-[0.98] transition-transform"
+            className="w-full py-3 rounded-xl brand-gradient text-brand-ink font-semibold text-sm flex items-center justify-center gap-2 shadow-glow active:scale-[0.98] transition-transform"
           >
             <Plus className="w-4 h-4" />
             Log Meal · {recipe.kcal} kcal · {recipe.protein}g P

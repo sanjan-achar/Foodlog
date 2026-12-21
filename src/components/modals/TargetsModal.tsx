@@ -186,7 +186,7 @@ export const TargetsModal: React.FC<TargetsModalProps> = ({
                       onClick={() => setSex(s)}
                       className={`rounded-xl text-xs font-semibold capitalize border transition-colors ${
                         sex === s
-                          ? 'bg-brand text-white border-brand'
+                          ? 'bg-brand text-brand-ink border-brand'
                           : 'bg-white dark:bg-midnight-card border-daylight-border dark:border-midnight-border text-slate-500'
                       }`}
                     >
@@ -302,7 +302,7 @@ export const TargetsModal: React.FC<TargetsModalProps> = ({
 
           <button
             type="submit"
-            className="w-full py-3 rounded-xl brand-gradient text-white font-semibold text-sm shadow-glow active:scale-[0.98] transition-transform"
+            className="w-full py-3 rounded-xl brand-gradient text-brand-ink font-semibold text-sm shadow-glow active:scale-[0.98] transition-transform"
           >
             Save Targets
           </button>

@@ -13,6 +13,7 @@ export default {
           card: '#2C2B2B',
           elevated: '#393838',
           border: '#4A4848',
+          text: '#F6F9FC',
         },
         daylight: {
           bg: '#F6F9FC',
@@ -22,9 +23,9 @@ export default {
           ink: '#393838',
         },
         brand: {
-          DEFAULT: '#F5531B',
-          dark: '#D9410E',
-          soft: 'rgba(245, 83, 27, 0.14)',
+          DEFAULT: 'rgb(var(--brand-rgb) / <alpha-value>)',
+          dark: 'rgb(var(--brand-dark-rgb) / <alpha-value>)',
+          ink: 'rgb(var(--brand-ink-rgb) / <alpha-value>)',
         },
         emeraldAccent: '#28C76F',
         amberAccent: '#FF9F43',

@@ -45,7 +45,7 @@ export const CalorieRing: React.FC<CalorieRingProps> = ({
           fill="none"
           stroke="currentColor"
           strokeWidth={sw}
-          className="text-slate-200 dark:text-[#393838]"
+          className="text-daylight-elevated dark:text-midnight-elevated"
         />
         <circle
           cx={size / 2}
@@ -62,15 +62,13 @@ export const CalorieRing: React.FC<CalorieRingProps> = ({
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center leading-none">
         {compact ? (
-          <>
-            <span
-              className={`text-[11px] font-bold tabular-nums ${
-                isOver ? 'text-coralAccent' : 'text-slate-900 dark:text-white'
-              }`}
-            >
-              {Math.round(ratio * 100)}%
-            </span>
-          </>
+          <span
+            className={`text-[11px] font-bold tabular-nums ${
+              isOver ? 'text-coralAccent' : 'text-[#393838] dark:text-[#F6F9FC]'
+            }`}
+          >
+            {Math.round(ratio * 100)}%
+          </span>
         ) : (
           <>
             <span
@@ -82,7 +80,7 @@ export const CalorieRing: React.FC<CalorieRingProps> = ({
             </span>
             <span
               className={`text-3xl font-bold tabular-nums tracking-tight ${
-                isOver ? 'text-coralAccent' : 'text-slate-900 dark:text-white'
+                isOver ? 'text-coralAccent' : 'text-[#393838] dark:text-[#F6F9FC]'
               }`}
             >
               {remaining.toLocaleString()}

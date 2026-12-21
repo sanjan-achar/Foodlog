@@ -46,7 +46,7 @@ export const RecipesView: React.FC<RecipesViewProps> = ({ onLogRecipe }) => {
               onClick={() => setSelectedDiet(opt.id as 'all' | DietType)}
               className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all whitespace-nowrap ${
                 selectedDiet === opt.id
-                  ? 'bg-brand text-white shadow-sm'
+                  ? 'bg-brand text-brand-ink shadow-sm'
                   : 'text-slate-600 dark:text-slate-300 hover:bg-daylight-elevated dark:hover:bg-midnight-elevated'
               }`}
             >
@@ -117,7 +117,7 @@ export const RecipesView: React.FC<RecipesViewProps> = ({ onLogRecipe }) => {
                     e.stopPropagation();
                     onLogRecipe(recipe);
                   }}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-brand/15 text-brand hover:bg-brand hover:text-white text-[11px] font-semibold transition-colors active:scale-95 shrink-0"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-brand/15 text-brand hover:bg-brand hover:text-brand-ink text-[11px] font-semibold transition-colors active:scale-95 shrink-0"
                 >
                   <Plus className="w-3 h-3" />
                   Log Meal

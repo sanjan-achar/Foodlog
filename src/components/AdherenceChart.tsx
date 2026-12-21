@@ -13,7 +13,7 @@ interface AdherenceChartProps {
 
 /**
  * 7-day SVG calorie adherence bar chart.
- * Bars turn Emerald (#28C76F) when daily protein hits 140g+!
+ * Bars turn Emerald (#28C76F) when daily protein hits 140g+.
  */
 export const AdherenceChart: React.FC<AdherenceChartProps> = ({
   dayLogs,
@@ -82,7 +82,7 @@ export const AdherenceChart: React.FC<AdherenceChartProps> = ({
           y1={targetY}
           x2={viewW}
           y2={targetY}
-          stroke="#F5531B"
+          stroke="rgb(var(--brand-rgb))"
           strokeWidth={1.2}
           strokeDasharray="4 4"
           opacity={0.55}
@@ -93,7 +93,7 @@ export const AdherenceChart: React.FC<AdherenceChartProps> = ({
           textAnchor="end"
           fontSize="9"
           fontWeight="600"
-          fill="#F5531B"
+          fill="rgb(var(--brand-rgb))"
           className="tabular-nums"
         >
           {targets.kcal}
@@ -106,12 +106,12 @@ export const AdherenceChart: React.FC<AdherenceChartProps> = ({
           const y = topPad + chartH - barH;
           const fill =
             d.kcal === 0
-              ? 'rgba(148,163,184,0.22)'
+              ? 'rgba(148,140,120,0.28)'
               : d.hitProtein
               ? '#28C76F'
               : d.isOver
               ? '#EA5455'
-              : '#F5531B';
+              : 'rgb(var(--brand-rgb))';
 
           return (
             <g
@@ -119,9 +119,7 @@ export const AdherenceChart: React.FC<AdherenceChartProps> = ({
               onClick={() => onSelectDate?.(d.date)}
               className={onSelectDate ? 'cursor-pointer group' : ''}
             >
-              {/* Invisible hit target */}
               <rect x={i * colW} y={0} width={colW} height={viewH} fill="transparent" />
-              {/* Value label */}
               {d.kcal > 0 && (
                 <text
                   x={cx}
@@ -129,13 +127,12 @@ export const AdherenceChart: React.FC<AdherenceChartProps> = ({
                   textAnchor="middle"
                   fontSize="9.5"
                   fontWeight="600"
-                  fill={d.hitProtein ? '#28C76F' : d.isOver ? '#EA5455' : '#94a3b8'}
+                  fill={d.hitProtein ? '#28C76F' : d.isOver ? '#EA5455' : 'rgb(var(--brand-rgb))'}
                   className="tabular-nums"
                 >
                   {Math.round(d.kcal / 100) / 10}k
                 </text>
               )}
-              {/* Bar */}
               <rect
                 x={x}
                 y={y}
@@ -147,7 +144,7 @@ export const AdherenceChart: React.FC<AdherenceChartProps> = ({
                 className="transition-all duration-300"
               />
               {d.isSelected && (
-                <circle cx={cx} cy={viewH - 3} r={2.2} fill="#F5531B" />
+                <circle cx={cx} cy={viewH - 3} r={2.2} fill="rgb(var(--brand-rgb))" />
               )}
               <text
                 x={cx}
@@ -155,7 +152,7 @@ export const AdherenceChart: React.FC<AdherenceChartProps> = ({
                 textAnchor="middle"
                 fontSize="10"
                 fontWeight={d.isSelected ? '700' : '500'}
-                fill={d.isSelected ? '#F5531B' : '#94a3b8'}
+                fill={d.isSelected ? 'rgb(var(--brand-rgb))' : '#9c937e'}
               >
                 {d.label}
               </text>

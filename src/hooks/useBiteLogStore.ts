@@ -10,6 +10,7 @@ import {
   MacroValues,
   Recipe,
   SavedPreset,
+  SyncStatePayload,
   UserProfile,
   WeightEntry,
 } from '../types';
@@ -31,7 +32,7 @@ const KEYS = {
   targets: 'bitelog_targets',
   weightLogs: 'bitelog_weight_logs',
   profile: 'bitelog_profile',
-  theme: 'bitelog_theme_v2',
+  theme: 'bitelog_theme_v4',
   initialized: 'bitelog_initialized_v1',
   seedCleaned: 'bitelog_seed_cleaned_v1',
 };
@@ -609,6 +610,60 @@ export function useBiteLogStore() {
     [selectedDate, showToast]
   );
 
+  // ---- Cloud Sync Payload Builders ----
+  const buildSyncPayload = useCallback((): SyncStatePayload => {
+    return {
+      version: 1,
+      dayLogs,
+      customFoods,
+      presets,
+      targets,
+      weightLogs,
+      profile,
+      theme,
+    };
+  }, [customFoods, dayLogs, presets, profile, targets, theme, weightLogs]);
+
+  const applyCloudPayload = useCallback((data: SyncStatePayload) => {
+    if (data.dayLogs && typeof data.dayLogs === 'object') {
+      // Replace local day keys cleanly to stay in sync with cloud snapshot
+      try {
+        const toRemove: string[] = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && k.startsWith(KEYS.dayPrefix)) toRemove.push(k);
+        }
+        toRemove.forEach((k) => localStorage.removeItem(k));
+      } catch {
+        // ignore
+      }
+      Object.values(data.dayLogs).forEach((d) => {
+        if (d && d.date) storageAdapter.saveDay(d);
+      });
+      setDayLogs(data.dayLogs);
+    }
+    if (Array.isArray(data.customFoods)) setCustomFoods(data.customFoods);
+    if (Array.isArray(data.presets)) setPresets(data.presets);
+    if (data.targets) setTargets({ ...DEFAULT_TARGETS, ...data.targets });
+    if (Array.isArray(data.weightLogs)) setWeightLogs(data.weightLogs);
+    if (data.profile) setProfile({ ...DEFAULT_PROFILE, ...data.profile });
+    if (data.theme === 'dark' || data.theme === 'light') setTheme(data.theme);
+  }, []);
+
+  const stateRevision = useMemo(
+    () =>
+      JSON.stringify({
+        dayLogs,
+        customFoods,
+        presets,
+        targets,
+        weightLogs,
+        profile,
+        theme,
+      }),
+    [customFoods, dayLogs, presets, profile, targets, theme, weightLogs]
+  );
+
   // ---- Export / Import JSON ----
   const exportBackupJSON = useCallback((): string => {
     const payload: AppBackupPayload = {
@@ -692,5 +747,8 @@ export function useBiteLogStore() {
     addWater,
     exportBackupJSON,
     importBackupJSON,
+    buildSyncPayload,
+    applyCloudPayload,
+    stateRevision,
   };
 }

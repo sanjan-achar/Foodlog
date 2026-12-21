@@ -84,7 +84,7 @@ export const FoodsDirectoryView: React.FC<FoodsDirectoryViewProps> = ({
               onClick={() => setDietFilter(d.id as 'all' | DietType)}
               className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                 dietFilter === d.id
-                  ? 'bg-brand text-white'
+                  ? 'bg-brand text-brand-ink'
                   : 'text-slate-500 dark:text-slate-300'
               }`}
             >
@@ -154,7 +154,7 @@ export const FoodsDirectoryView: React.FC<FoodsDirectoryViewProps> = ({
 
             <button
               onClick={() => onLogFood(food)}
-              className="shrink-0 inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-brand/15 text-brand hover:bg-brand hover:text-white text-xs font-semibold transition-all active:scale-95"
+              className="shrink-0 inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-brand/15 text-brand hover:bg-brand hover:text-brand-ink text-xs font-semibold transition-all active:scale-95"
             >
               <Plus className="w-3.5 h-3.5" />
               Log
@@ -168,7 +168,7 @@ export const FoodsDirectoryView: React.FC<FoodsDirectoryViewProps> = ({
           <p className="text-sm text-slate-500">No foods matched “{query}”.</p>
           <button
             onClick={onOpenTeachFood}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl brand-gradient text-white text-xs font-semibold shadow-glow"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl brand-gradient text-brand-ink text-xs font-semibold shadow-glow"
           >
             <Plus className="w-3.5 h-3.5" />
             Teach BiteLog this dish

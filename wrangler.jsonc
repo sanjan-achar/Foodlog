@@ -1,0 +1,17 @@
+{
+  "name": "bitelog",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-01-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "bitelog-db",
+      "database_id": "48a10748-f715-4360-9c6d-81b0339b8cf5"
+    }
+  ]
+}

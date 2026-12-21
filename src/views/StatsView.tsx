@@ -1,5 +1,14 @@
 import React from 'react';
-import { DayLog, HabitState, MacroTargets, MacroValues, UserProfile, WeightEntry } from '../types';
+import {
+  AuthUser,
+  DayLog,
+  HabitState,
+  MacroTargets,
+  MacroValues,
+  SyncStatus,
+  UserProfile,
+  WeightEntry,
+} from '../types';
 import { CommandCenter } from '../components/CommandCenter';
 
 interface StatsViewProps {
@@ -15,6 +24,9 @@ interface StatsViewProps {
   onAddWater: (deltaMl: number) => void;
   onLogWeight: (kg: number) => void;
   onOpenTargets: () => void;
+  onOpenAuth: () => void;
+  user: AuthUser | null;
+  syncStatus: SyncStatus;
   onExportJSON: () => void;
   onImportJSON: (text: string) => void;
 }

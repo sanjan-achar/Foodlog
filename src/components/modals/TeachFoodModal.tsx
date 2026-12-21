@@ -184,7 +184,7 @@ export const TeachFoodModal: React.FC<TeachFoodModalProps> = ({
 
           <button
             type="submit"
-            className="w-full py-3 rounded-xl brand-gradient text-white font-semibold text-sm shadow-glow active:scale-[0.98] transition-transform"
+            className="w-full py-3 rounded-xl brand-gradient text-brand-ink font-semibold text-sm shadow-glow active:scale-[0.98] transition-transform"
           >
             Save &amp; Log to Meal
           </button>

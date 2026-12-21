@@ -1,7 +1,7 @@
 {
   "name": "BiteLog — Chat-First Macro Tracker",
   "short_name": "BiteLog",
-  "description": "Conversational Indian meal logging and high-protein lacto-vegetarian + egg macro tracker.",
+  "description": "Conversational Indian meal logging and high-protein macro tracker with Cloudflare D1 sync.",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait",

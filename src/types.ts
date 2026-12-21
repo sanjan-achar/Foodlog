@@ -162,3 +162,24 @@ export interface AppBackupPayload {
   profile: UserProfile;
   theme?: 'dark' | 'light';
 }
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  name: string;
+  createdAt: string;
+}
+
+export type SyncStatus = 'local' | 'syncing' | 'synced' | 'offline' | 'error';
+
+export interface SyncStatePayload {
+  version: number;
+  dayLogs: Record<string, DayLog>;
+  customFoods: FoodItem[];
+  presets: SavedPreset[];
+  targets: MacroTargets;
+  weightLogs: WeightEntry[];
+  profile: UserProfile;
+  theme?: 'dark' | 'light';
+}
+
