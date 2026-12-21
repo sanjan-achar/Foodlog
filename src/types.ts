@@ -74,17 +74,20 @@ export interface ChatReceiptEntry {
   items: LoggedMealItem[];
   source: 'chat' | 'recipe' | 'directory' | 'preset';
   note?: string;
+  updatedAt?: string; // ISO timestamp for safe multi-device merge
 }
 
 export interface HabitState {
   creatineGrams: number; // goal: 5g
   waterMl: number; // goal: 3500ml
+  updatedAt?: string;
 }
 
 export interface DayLog {
   date: string; // YYYY-MM-DD
   entries: ChatReceiptEntry[];
   habits: HabitState;
+  updatedAt?: string;
 }
 
 export interface SavedPreset {
@@ -181,5 +184,11 @@ export interface SyncStatePayload {
   weightLogs: WeightEntry[];
   profile: UserProfile;
   theme?: 'dark' | 'light';
+  /** Local modification timestamp (ISO) for safe multi-device merge */
+  clientUpdatedAt?: string;
+  /** Receipt IDs explicitly deleted by user (id -> ISO deletedAt) */
+  deletedReceiptIds?: Record<string, string>;
+  /** Preset IDs explicitly deleted by user (id -> ISO deletedAt) */
+  deletedPresetIds?: Record<string, string>;
 }
 

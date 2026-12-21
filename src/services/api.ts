@@ -15,6 +15,7 @@ async function requestJson<T>(
 ): Promise<T> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
+    'Cache-Control': 'no-cache',
     ...((options.headers as Record<string, string>) ?? {}),
   };
   if (token) {
@@ -25,6 +26,7 @@ async function requestJson<T>(
   try {
     response = await fetch(path, {
       ...options,
+      cache: 'no-store',
       headers,
     });
   } catch {
@@ -86,11 +88,15 @@ export async function apiPushSync(
   token: string,
   payload: SyncStatePayload
 ): Promise<{ ok: boolean; updatedAt: string }> {
+  const body = JSON.stringify({ payload });
+  // Use keepalive for payloads under ~60KB so iOS Safari completes uploads on app switch / screen lock
+  const canKeepAlive = body.length < 60_000;
   return requestJson(
     '/api/sync',
     {
       method: 'PUT',
-      body: JSON.stringify({ payload }),
+      body,
+      keepalive: canKeepAlive,
     },
     token
   );

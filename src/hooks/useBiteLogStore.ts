@@ -21,6 +21,7 @@ import {
   DEFAULT_TARGETS,
 } from '../utils/defaults';
 import { createLoggedItemFromFood, parseMealInput, rescaleLoggedItem, round1 } from '../utils/mealParser';
+import { canonicalStateHash } from '../utils/syncMerge';
 
 /**
  * Modular storage keys — swap out `storageAdapter` later for Supabase/Firebase cloud sync.
@@ -35,6 +36,9 @@ const KEYS = {
   theme: 'bitelog_theme_v4',
   initialized: 'bitelog_initialized_v1',
   seedCleaned: 'bitelog_seed_cleaned_v1',
+  deletedReceipts: 'bitelog_deleted_receipts',
+  deletedPresets: 'bitelog_deleted_presets',
+  clientUpdatedAt: 'bitelog_client_updated_at',
 };
 
 const storageAdapter = {
@@ -203,7 +207,27 @@ export function useBiteLogStore() {
   const [theme, setTheme] = useState<'dark' | 'light'>(() =>
     storageAdapter.get<'dark' | 'light'>(KEYS.theme, 'light')
   );
+  const [deletedReceiptIds, setDeletedReceiptIds] = useState<Record<string, string>>(() =>
+    storageAdapter.get<Record<string, string>>(KEYS.deletedReceipts, {})
+  );
+  const [deletedPresetIds, setDeletedPresetIds] = useState<Record<string, string>>(() =>
+    storageAdapter.get<Record<string, string>>(KEYS.deletedPresets, {})
+  );
+  const [clientUpdatedAt, setClientUpdatedAt] = useState<string>(() =>
+    localStorage.getItem(KEYS.clientUpdatedAt) ?? ''
+  );
   const [toast, setToast] = useState<string | null>(null);
+
+  const touchLocalTimestamp = useCallback((iso?: string) => {
+    const ts = iso ?? new Date().toISOString();
+    setClientUpdatedAt(ts);
+    try {
+      localStorage.setItem(KEYS.clientUpdatedAt, ts);
+    } catch {
+      // ignore
+    }
+    return ts;
+  }, []);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -236,6 +260,8 @@ export function useBiteLogStore() {
   useEffect(() => storageAdapter.set(KEYS.targets, targets), [targets]);
   useEffect(() => storageAdapter.set(KEYS.weightLogs, weightLogs), [weightLogs]);
   useEffect(() => storageAdapter.set(KEYS.profile, profile), [profile]);
+  useEffect(() => storageAdapter.set(KEYS.deletedReceipts, deletedReceiptIds), [deletedReceiptIds]);
+  useEffect(() => storageAdapter.set(KEYS.deletedPresets, deletedPresetIds), [deletedPresetIds]);
 
   // Merged food dictionary (custom foods prioritized so taught items override)
   const allFoods = useMemo<FoodItem[]>(
@@ -252,14 +278,15 @@ export function useBiteLogStore() {
 
   const updateDay = useCallback(
     (date: string, updater: (prev: DayLog) => DayLog) => {
+      const nowIso = touchLocalTimestamp();
       setDayLogs((prev) => {
         const base = prev[date] ?? createEmptyDay(date);
-        const next = updater(base);
+        const next: DayLog = { ...updater(base), updatedAt: nowIso };
         storageAdapter.saveDay(next);
         return { ...prev, [date]: next };
       });
     },
-    []
+    [touchLocalTimestamp]
   );
 
   // ---- Meal Logging Actions ----
@@ -275,6 +302,7 @@ export function useBiteLogStore() {
         rawInput: trimmed,
         items,
         source: 'chat',
+        updatedAt: new Date().toISOString(),
       };
       updateDay(selectedDate, (day) => ({
         ...day,
@@ -300,6 +328,7 @@ export function useBiteLogStore() {
         rawInput: `${multiplier === 1 ? '' : `${multiplier}x `}${food.name}`,
         items: [item],
         source: 'directory',
+        updatedAt: new Date().toISOString(),
       };
       updateDay(selectedDate, (day) => ({
         ...day,
@@ -333,6 +362,7 @@ export function useBiteLogStore() {
         rawInput: `Recipe: ${recipe.title}`,
         items: [item],
         source: 'recipe',
+        updatedAt: new Date().toISOString(),
       };
       updateDay(selectedDate, (day) => ({
         ...day,
@@ -367,6 +397,7 @@ export function useBiteLogStore() {
         rawInput: `★ ${preset.name}`,
         items,
         source: 'preset',
+        updatedAt: new Date().toISOString(),
       };
       updateDay(selectedDate, (day) => ({
         ...day,
@@ -386,6 +417,7 @@ export function useBiteLogStore() {
           if (entry.id !== receiptId) return entry;
           return {
             ...entry,
+            updatedAt: new Date().toISOString(),
             items: entry.items.map((it) =>
               it.id === itemId ? rescaleLoggedItem(it, delta) : it
             ),
@@ -404,6 +436,7 @@ export function useBiteLogStore() {
           if (entry.id !== receiptId) return entry;
           return {
             ...entry,
+            updatedAt: new Date().toISOString(),
             items: entry.items.map((it) =>
               it.isUnknown ? it : rescaleLoggedItem(it, delta)
             ),
@@ -416,6 +449,8 @@ export function useBiteLogStore() {
 
   const deleteReceipt = useCallback(
     (receiptId: string) => {
+      const ts = new Date().toISOString();
+      setDeletedReceiptIds((prev) => ({ ...prev, [receiptId]: ts }));
       updateDay(selectedDate, (day) => ({
         ...day,
         entries: day.entries.filter((e) => e.id !== receiptId),
@@ -427,16 +462,23 @@ export function useBiteLogStore() {
 
   const deleteReceiptItem = useCallback(
     (receiptId: string, itemId: string) => {
-      updateDay(selectedDate, (day) => ({
-        ...day,
-        entries: day.entries
+      const ts = new Date().toISOString();
+      updateDay(selectedDate, (day) => {
+        const nextEntries = day.entries
           .map((e) =>
             e.id === receiptId
-              ? { ...e, items: e.items.filter((i) => i.id !== itemId) }
+              ? { ...e, updatedAt: ts, items: e.items.filter((i) => i.id !== itemId) }
               : e
-          )
-          .filter((e) => e.items.length > 0),
-      }));
+          );
+        const target = nextEntries.find((e) => e.id === receiptId);
+        if (target && target.items.length === 0) {
+          setDeletedReceiptIds((prev) => ({ ...prev, [receiptId]: ts }));
+        }
+        return {
+          ...day,
+          entries: nextEntries.filter((e) => e.items.length > 0),
+        };
+      });
     },
     [selectedDate, updateDay]
   );
@@ -449,6 +491,7 @@ export function useBiteLogStore() {
           if (entry.id !== receiptId) return entry;
           return {
             ...entry,
+            updatedAt: new Date().toISOString(),
             items: entry.items.map((it) => {
               if (it.id !== itemId) return it;
               return {
@@ -472,6 +515,7 @@ export function useBiteLogStore() {
           if (entry.id !== receiptId) return entry;
           return {
             ...entry,
+            updatedAt: new Date().toISOString(),
             items: entry.items.map((it) => {
               if (it.id !== itemId) return it;
               const next: LoggedMealItem = {
@@ -501,6 +545,7 @@ export function useBiteLogStore() {
         aliases: [newFoodInput.name.toLowerCase(), ...(newFoodInput.aliases ?? [])],
       };
       setCustomFoods((prev) => [food, ...prev]);
+      touchLocalTimestamp();
 
       if (attachTo) {
         updateDay(selectedDate, (day) => ({
@@ -509,6 +554,7 @@ export function useBiteLogStore() {
             if (entry.id !== attachTo.receiptId) return entry;
             return {
               ...entry,
+              updatedAt: new Date().toISOString(),
               items: entry.items.map((it) => {
                 if (it.id !== attachTo.itemId) return it;
                 return {
@@ -523,7 +569,7 @@ export function useBiteLogStore() {
       showToast(`Taught BiteLog: ${food.name}`);
       return food;
     },
-    [selectedDate, showToast, updateDay]
+    [selectedDate, showToast, touchLocalTimestamp, updateDay]
   );
 
   // ---- Presets ----
@@ -556,37 +602,44 @@ export function useBiteLogStore() {
         })),
       };
       setPresets((prev) => [preset, ...prev]);
+      touchLocalTimestamp();
       showToast(`Saved preset: ★ ${preset.name}`);
     },
-    [showToast]
+    [showToast, touchLocalTimestamp]
   );
 
   const deletePreset = useCallback(
     (presetId: string) => {
+      const ts = touchLocalTimestamp();
+      setDeletedPresetIds((prev) => ({ ...prev, [presetId]: ts }));
       setPresets((prev) => prev.filter((p) => p.id !== presetId));
       showToast('Preset removed');
     },
-    [showToast]
+    [showToast, touchLocalTimestamp]
   );
 
   // ---- Habits ----
   const toggleCreatine = useCallback(() => {
+    const ts = new Date().toISOString();
     updateDay(selectedDate, (day) => ({
       ...day,
       habits: {
         ...day.habits,
         creatineGrams: day.habits.creatineGrams >= targets.creatineGoalG ? 0 : targets.creatineGoalG,
+        updatedAt: ts,
       },
     }));
   }, [selectedDate, targets.creatineGoalG, updateDay]);
 
   const addWater = useCallback(
     (deltaMl: number) => {
+      const ts = new Date().toISOString();
       updateDay(selectedDate, (day) => ({
         ...day,
         habits: {
           ...day.habits,
           waterMl: Math.max(0, day.habits.waterMl + deltaMl),
+          updatedAt: ts,
         },
       }));
     },
@@ -598,6 +651,7 @@ export function useBiteLogStore() {
     (weightKg: number, date = selectedDate) => {
       const clean = Math.round(weightKg * 10) / 10;
       if (!Number.isFinite(clean) || clean < 25 || clean > 300) return;
+      touchLocalTimestamp();
       setWeightLogs((prev) => {
         const filtered = prev.filter((w) => w.date !== date);
         return [...filtered, { date, weightKg: clean }].sort((a, b) =>
@@ -607,7 +661,7 @@ export function useBiteLogStore() {
       setProfile((prev) => ({ ...prev, currentWeightKg: clean }));
       showToast(`Logged weight: ${clean} kg`);
     },
-    [selectedDate, showToast]
+    [selectedDate, showToast, touchLocalTimestamp]
   );
 
   // ---- Cloud Sync Payload Builders ----
@@ -621,38 +675,58 @@ export function useBiteLogStore() {
       weightLogs,
       profile,
       theme,
+      deletedReceiptIds,
+      deletedPresetIds,
+      clientUpdatedAt: clientUpdatedAt || undefined,
     };
-  }, [customFoods, dayLogs, presets, profile, targets, theme, weightLogs]);
+  }, [
+    clientUpdatedAt,
+    customFoods,
+    dayLogs,
+    deletedPresetIds,
+    deletedReceiptIds,
+    presets,
+    profile,
+    targets,
+    theme,
+    weightLogs,
+  ]);
 
-  const applyCloudPayload = useCallback((data: SyncStatePayload) => {
-    if (data.dayLogs && typeof data.dayLogs === 'object') {
-      // Replace local day keys cleanly to stay in sync with cloud snapshot
-      try {
-        const toRemove: string[] = [];
-        for (let i = 0; i < localStorage.length; i++) {
-          const k = localStorage.key(i);
-          if (k && k.startsWith(KEYS.dayPrefix)) toRemove.push(k);
+  const applyCloudPayload = useCallback(
+    (data: SyncStatePayload) => {
+      if (data.dayLogs && typeof data.dayLogs === 'object') {
+        try {
+          const toRemove: string[] = [];
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k && k.startsWith(KEYS.dayPrefix)) toRemove.push(k);
+          }
+          toRemove.forEach((k) => localStorage.removeItem(k));
+        } catch {
+          // ignore
         }
-        toRemove.forEach((k) => localStorage.removeItem(k));
-      } catch {
-        // ignore
+        Object.values(data.dayLogs).forEach((d) => {
+          if (d && d.date) storageAdapter.saveDay(d);
+        });
+        setDayLogs(data.dayLogs);
       }
-      Object.values(data.dayLogs).forEach((d) => {
-        if (d && d.date) storageAdapter.saveDay(d);
-      });
-      setDayLogs(data.dayLogs);
-    }
-    if (Array.isArray(data.customFoods)) setCustomFoods(data.customFoods);
-    if (Array.isArray(data.presets)) setPresets(data.presets);
-    if (data.targets) setTargets({ ...DEFAULT_TARGETS, ...data.targets });
-    if (Array.isArray(data.weightLogs)) setWeightLogs(data.weightLogs);
-    if (data.profile) setProfile({ ...DEFAULT_PROFILE, ...data.profile });
-    if (data.theme === 'dark' || data.theme === 'light') setTheme(data.theme);
-  }, []);
+      if (Array.isArray(data.customFoods)) setCustomFoods(data.customFoods);
+      if (Array.isArray(data.presets)) setPresets(data.presets);
+      if (data.targets) setTargets({ ...DEFAULT_TARGETS, ...data.targets });
+      if (Array.isArray(data.weightLogs)) setWeightLogs(data.weightLogs);
+      if (data.profile) setProfile({ ...DEFAULT_PROFILE, ...data.profile });
+      if (data.theme === 'dark' || data.theme === 'light') setTheme(data.theme);
+      if (data.deletedReceiptIds) setDeletedReceiptIds(data.deletedReceiptIds);
+      if (data.deletedPresetIds) setDeletedPresetIds(data.deletedPresetIds);
+      if (data.clientUpdatedAt) touchLocalTimestamp(data.clientUpdatedAt);
+    },
+    [touchLocalTimestamp]
+  );
 
   const stateRevision = useMemo(
     () =>
-      JSON.stringify({
+      canonicalStateHash({
+        version: 1,
         dayLogs,
         customFoods,
         presets,
@@ -660,8 +734,10 @@ export function useBiteLogStore() {
         weightLogs,
         profile,
         theme,
+        deletedReceiptIds,
+        deletedPresetIds,
       }),
-    [customFoods, dayLogs, presets, profile, targets, theme, weightLogs]
+    [customFoods, dayLogs, deletedPresetIds, deletedReceiptIds, presets, profile, targets, theme, weightLogs]
   );
 
   // ---- Export / Import JSON ----
@@ -697,6 +773,7 @@ export function useBiteLogStore() {
         if (Array.isArray(data.weightLogs)) setWeightLogs(data.weightLogs);
         if (data.profile) setProfile({ ...DEFAULT_PROFILE, ...data.profile });
         if (data.theme === 'dark' || data.theme === 'light') setTheme(data.theme);
+        touchLocalTimestamp();
         showToast('Backup imported successfully!');
         return true;
       } catch {
@@ -704,12 +781,29 @@ export function useBiteLogStore() {
         return false;
       }
     },
-    [showToast]
+    [showToast, touchLocalTimestamp]
+  );
+
+  const updateTargets = useCallback(
+    (next: MacroTargets) => {
+      touchLocalTimestamp();
+      setTargets(next);
+    },
+    [touchLocalTimestamp]
+  );
+
+  const updateProfile = useCallback(
+    (next: UserProfile) => {
+      touchLocalTimestamp();
+      setProfile(next);
+    },
+    [touchLocalTimestamp]
   );
 
   const toggleTheme = useCallback(() => {
+    touchLocalTimestamp();
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
-  }, []);
+  }, [touchLocalTimestamp]);
 
   return {
     selectedDate,
@@ -721,11 +815,11 @@ export function useBiteLogStore() {
     customFoods,
     presets,
     targets,
-    setTargets,
+    setTargets: updateTargets,
     weightLogs,
     logWeight,
     profile,
-    setProfile,
+    setProfile: updateProfile,
     theme,
     toggleTheme,
     toast,
